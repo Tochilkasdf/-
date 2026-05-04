@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — NewsFlash{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <h2 class="mb-4">{{ title }}</h2>
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="mb-3">
+        {{ form.title.label(class="form-label fw-semibold") }}
+        {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else "")) }}
+        {% for e in form.title.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="mb-3">
+        {{ form.summary.label(class="form-label fw-semibold") }}
+        {{ form.summary(class="form-control" + (" is-invalid" if form.summary.errors else ""), rows=3) }}
+        {% for e in form.summary.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="mb-3">
+        {{ form.body.label(class="form-label fw-semibold") }}
+        {{ form.body(class="form-control" + (" is-invalid" if form.body.errors else ""), rows=12, id="editor") }}
+        {% for e in form.body.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          {{ form.category.label(class="form-label fw-semibold") }}
+          {{ form.category(class="form-select") }}
+        </div>
+        <div class="col-md-6 mb-3">
+          {{ form.tags.label(class="form-label fw-semibold") }}
+          {{ form.tags(class="form-control", placeholder="python, flask, веб") }}
+        </div>
+      </div>
+
+      <div class="mb-3">
+        {{ form.image.label(class="form-label fw-semibold") }}
+        {{ form.image(class="form-control", accept="image/*") }}
+        {% if article and article.image and article.image != 'default_news.png' %}
+          <small class="text-muted">Текущее изображение: {{ article.image }}</small>
+        {% endif %}
+      </div>
+
+      <div class="mb-4 form-check">
+        {{ form.is_published(class="form-check-input") }}
+        {{ form.is_published.label(class="form-check-label") }}
+      </div>
+
+      <div class="d-flex gap-2">
+        {{ form.submit(class="btn btn-primary") }}
+        <a href="{{ url_for('news.index') }}" class="btn btn-outline-secondary">Отмена</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

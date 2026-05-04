@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title }} — NewsFlash{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-8">
+    <!-- Хлебные крошки -->
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('news.index') }}">Главная</a></li>
+        {% if article.category %}
+          <li class="breadcrumb-item">
+            <a href="{{ url_for('news.index', category=article.category.slug) }}">{{ article.category.name }}</a>
+          </li>
+        {% endif %}
+        <li class="breadcrumb-item active" aria-current="page">{{ article.title[:40] }}…</li>
+      </ol>
+    </nav>
+
+    <article>
+      {% if article.category %}
+        <span class="badge bg-primary mb-2">{{ article.category.name }}</span>
+      {% endif %}
+      <h1 class="article-heading mb-2">{{ article.title }}</h1>
+      <div class="text-muted small mb-3">
+        <i class="bi bi-person me-1"></i><strong>{{ article.author.username }}</strong>
+        <i class="bi bi-clock ms-3 me-1"></i>{{ article.created_at.strftime('%d %B %Y, %H:%M') }}
+        <i class="bi bi-eye ms-3 me-1"></i>{{ article.views }} просмотров
+      </div>
+
+      {% if article.image and article.image != 'default_news.png' %}
+        <img src="{{ url_for('static', filename='uploads/' + article.image) }}"
+             class="img-fluid rounded mb-4 w-100" style="max-height:420px;object-fit:cover" alt="">
+      {% else %}
+        <img src="https://picsum.photos/seed/{{ article.slug }}/800/400"
+             class="img-fluid rounded mb-4 w-100" style="max-height:420px;object-fit:cover" alt="">
+      {% endif %}
+
+      <div class="article-body">{{ article.body | replace('\n', '<br>') | safe }}</div>
+
+      <!-- Теги -->
+      {% if article.tags %}
+      <div class="mt-4">
+        {% for tag in article.tags %}
+          <span class="badge bg-secondary me-1">#{{ tag.name }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- Кнопки управления -->
+      {% if current_user.is_authenticated and (current_user == article.author or current_user.is_admin) %}
+      <div class="mt-3 d-flex gap-2">
+        <a href="{{ url_for('news.article_edit', slug=article.slug) }}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-pencil"></i> Редактировать
+        </a>
+        <form method="post" action="{{ url_for('news.article_delete', slug=article.slug) }}"
+              onsubmit="return confirm('Удалить статью?')">
+          <button type="submit" class="btn btn-outline-danger btn-sm">
+            <i class="bi bi-trash"></i> Удалить
+          </button>
+        </form>
+      </div>
+      {% endif %}
+    </article>
+
+    <hr class="my-4">
+
+    <!-- Комментарии -->
+    <section id="comments">
+      <h4 class="mb-3"><i class="bi bi-chat-dots me-2"></i>Комментарии ({{ comments|length }})</h4>
+
+      {% for comment in comments %}
+      <div class="d-flex mb-3">
+        <img src="https://ui-avatars.com/api/?name={{ comment.author.username }}&size=40&background=random"
+             class="rounded-circle me-3" width="40" height="40" alt="">
+        <div class="flex-grow-1">
+          <div class="bg-light rounded p-3">
+            <strong>{{ comment.author.username }}</strong>
+            <span class="text-muted small ms-2">{{ comment.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+            <p class="mb-0 mt-1">{{ comment.body }}</p>
+          </div>
+        </div>
+      </div>
+      {% else %}
+        <p class="text-muted">Комментариев пока нет. Будьте первым!</p>
+      {% endfor %}
+
+      <!-- Форма комментария -->
+      {% if current_user.is_authenticated %}
+      <form method="post" class="mt-4">
+        {{ form.hidden_tag() }}
+        <div class="mb-2">
+          {{ form.body(class="form-control", rows=3, placeholder="Ваш комментарий…") }}
+          {% if form.body.errors %}
+            <div class="text-danger small">{{ form.body.errors[0] }}</div>
+          {% endif %}
+        </div>
+        {{ form.submit(class="btn btn-primary btn-sm") }}
+      </form>
+      {% else %}
+        <p class="text-muted mt-3">
+          <a href="{{ url_for('auth.login') }}">Войдите</a>, чтобы оставить комментарий.
+        </p>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Похожие статьи -->
+  <aside class="col-lg-4">
+    {% if related %}
+    <div class="card shadow-sm">
+      <div class="card-header">Похожие статьи</div>
+      <ul class="list-group list-group-flush">
+        {% for art in related %}
+        <li class="list-group-item">
+          <a href="{{ url_for('news.article_detail', slug=art.slug) }}" class="text-decoration-none text-dark">
+            {{ art.title }}
+          </a>
+          <div class="text-muted small">{{ art.created_at.strftime('%d.%m.%Y') }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

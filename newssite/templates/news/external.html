@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Мировые новости — NewsFlash{% endblock %}
+
+{% block content %}
+<h2 class="mb-1">Мировые новости</h2>
+<p class="text-muted mb-4">Актуальные новости из внешнего источника через REST API</p>
+
+<div class="row mb-3">
+  <div class="col-md-6">
+    <div class="input-group">
+      <input type="text" id="topicInput" class="form-control" value="technology" placeholder="Тема (англ.)">
+      <button class="btn btn-primary" onclick="loadNews()"><i class="bi bi-search me-1"></i>Найти</button>
+    </div>
+    <small class="text-muted">Примеры: technology, science, sports, politics</small>
+  </div>
+</div>
+
+<div id="newsContainer" class="row row-cols-1 row-cols-md-2 g-3">
+  <div class="col-12 text-center py-5 text-muted">
+    <div class="spinner-border" role="status"></div>
+    <p class="mt-2">Загрузка…</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadNews() {
+  const topic = document.getElementById('topicInput').value.trim() || 'technology';
+  const container = document.getElementById('newsContainer');
+  container.innerHTML = '<div class="col-12 text-center py-5 text-muted"><div class="spinner-border" role="status"></div><p class="mt-2">Загрузка…</p></div>';
+
+  try {
+    const res = await fetch(`/api/external?topic=${encodeURIComponent(topic)}`);
+    const data = await res.json();
+
+    if (data.error) {
+      container.innerHTML = `<div class="col-12"><div class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle me-2"></i>${data.error}
+        <br><small>Добавьте NEWS_API_KEY в .env для получения реальных новостей.</small>
+      </div></div>`;
+      return;
+    }
+
+    if (!data.articles.length) {
+      container.innerHTML = '<div class="col-12 text-muted text-center py-4">Новостей не найдено.</div>';
+      return;
+    }
+
+    container.innerHTML = data.articles.map(a => `
+      <div class="col">
+        <div class="card h-100 shadow-sm">
+          ${a.image ? `<img src="${a.image}" class="card-img-top" style="height:160px;object-fit:cover" alt="" onerror="this.remove()">` : ''}
+          <div class="card-body">
+            <h6 class="card-title">${a.title || '—'}</h6>
+            <p class="card-text text-muted small">${(a.description || '').slice(0, 120)}…</p>
+          </div>
+          <div class="card-footer d-flex justify-content-between align-items-center">
+            <small class="text-muted">${a.source || ''} · ${a.published_at ? a.published_at.slice(0,10) : ''}</small>
+            ${a.url ? `<a href="${a.url}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">Читать</a>` : ''}
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+  } catch (err) {
+    container.innerHTML = `<div class="col-12"><div class="alert alert-danger">Ошибка сети: ${err.message}</div></div>`;
+  }
+}
+
+loadNews();
+</script>
+{% endblock %}
